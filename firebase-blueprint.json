@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Registered farmer profile with name, farm location, coordinates, acreage, soil type, and irrigation preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the farmer."
+        },
+        "farmerName": {
+          "type": "string",
+          "description": "Full display name of the farmer (2-60 chars)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact email address (0-120 chars)."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number or cooperative ID (0-30 chars)."
+        },
+        "locationName": {
+          "type": "string",
+          "description": "Village, district, or region name of the farm (2-120 chars)."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Optional GPS latitude of the farm (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Optional GPS longitude of the farm (-180 to 180)."
+        },
+        "farmSize": {
+          "type": "number",
+          "description": "Total cultivated farm size."
+        },
+        "farmSizeUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares"],
+          "description": "Area unit for farmSize."
+        },
+        "primarySoilType": {
+          "type": "string",
+          "description": "Primary soil type identifier on the farm."
+        },
+        "irrigationType": {
+          "type": "string",
+          "description": "Primary water source or irrigation method."
+        },
+        "farmingFocus": {
+          "type": "string",
+          "description": "Primary cultivation category (e.g., Food Grains, Mixed Farming)."
+        },
+        "experienceYears": {
+          "type": "integer",
+          "description": "Years of farming experience (0-100)."
+        },
+        "profileCompleted": {
+          "type": "boolean",
+          "description": "Whether the farmer has completed onboarding profile details."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "farmerName",
+        "locationName",
+        "farmSize",
+        "farmSizeUnit",
+        "primarySoilType",
+        "irrigationType",
+        "farmingFocus",
+        "experienceYears",
+        "profileCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SoilAnalysisRecord": {
+      "title": "SoilAnalysisRecord",
+      "description": "Saved soil test parameters, geolocation weather snapshot, top crop recommendations, and fertilizer plan.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the farmer who owns this record."
+        },
+        "plotName": {
+          "type": "string",
+          "description": "Name of the farm plot or field (1-80 chars)."
+        },
+        "plotArea": {
+          "type": "number",
+          "description": "Area of the analyzed plot (> 0 and <= 10000)."
+        },
+        "areaUnit": {
+          "type": "string",
+          "enum": ["acres", "hectares"],
+          "description": "Unit of plotArea."
+        },
+        "soilType": {
+          "type": "string",
+          "description": "Soil type identifier."
+        },
+        "ph": {
+          "type": "number",
+          "description": "Soil pH value (3.0 to 10.0)."
+        },
+        "nitrogen": {
+          "type": "number",
+          "description": "Available Nitrogen in kg/ha (0 to 500)."
+        },
+        "phosphorus": {
+          "type": "number",
+          "description": "Available Phosphorus in kg/ha (0 to 500)."
+        },
+        "potassium": {
+          "type": "number",
+          "description": "Available Potassium in kg/ha (0 to 500)."
+        },
+        "moisture": {
+          "type": "number",
+          "description": "Soil moisture percentage (0 to 100)."
+        },
+        "organicCarbon": {
+          "type": "number",
+          "description": "Soil organic carbon percentage (0 to 15)."
+        },
+        "season": {
+          "type": "string",
+          "description": "Target cultivation season."
+        },
+        "locationName": {
+          "type": "string",
+          "description": "Location name where weather/soil data was recorded."
+        },
+        "weatherTempC": {
+          "type": "number",
+          "description": "Ambient temperature in Celsius at analysis time."
+        },
+        "weatherHumidity": {
+          "type": "integer",
+          "description": "Ambient relative humidity percentage (0 to 100)."
+        },
+        "weatherRainMm": {
+          "type": "number",
+          "description": "Observed or 5-day forecast rainfall in mm."
+        },
+        "topCrop": {
+          "type": "string",
+          "description": "Highest-ranked recommended crop name."
+        },
+        "topCropScore": {
+          "type": "integer",
+          "description": "Suitability percentage score (0 to 100) for topCrop."
+        },
+        "recommendedCrops": {
+          "type": "array",
+          "description": "Up to 5 recommended crop names."
+        },
+        "fertilizerSummary": {
+          "type": "string",
+          "description": "Concise fertilizer dosage summary for the plot."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "plotName",
+        "plotArea",
+        "areaUnit",
+        "soilType",
+        "ph",
+        "nitrogen",
+        "phosphorus",
+        "potassium",
+        "moisture",
+        "organicCarbon",
+        "season",
+        "locationName",
+        "weatherTempC",
+        "weatherHumidity",
+        "weatherRainMm",
+        "topCrop",
+        "topCropScore",
+        "recommendedCrops",
+        "fertilizerSummary",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Authenticated farmer profile document."
+    },
+    "/users/{userId}/soilAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/SoilAnalysisRecord" },
+      "description": "Saved soil test, crop recommendation, and fertilizer logs for a farmer."
+    }
+  }
+}

@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidFarmerProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             data.locationName is string && data.locationName.size() >= 2 && data.locationName.size() <= 120 &&
+             (!('latitude' in data) || (data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0)) &&
+             (!('longitude' in data) || (data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0)) &&
+             data.farmSize is number && data.farmSize >= 0.0 && data.farmSize <= 100000.0 &&
+             data.farmSizeUnit is string && (data.farmSizeUnit == 'acres' || data.farmSizeUnit == 'hectares') &&
+             data.primarySoilType is string && data.primarySoilType.size() >= 2 && data.primarySoilType.size() <= 40 &&
+             data.irrigationType is string && data.irrigationType.size() >= 2 && data.irrigationType.size() <= 40 &&
+             data.farmingFocus is string && data.farmingFocus.size() >= 2 && data.farmingFocus.size() <= 60 &&
+             data.experienceYears is int && data.experienceYears >= 0 && data.experienceYears <= 100 &&
+             data.profileCompleted is bool;
+    }
+
+    function isValidSoilAnalysis(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.plotName is string && data.plotName.size() >= 1 && data.plotName.size() <= 80 &&
+             data.plotArea is number && data.plotArea > 0.0 && data.plotArea <= 10000.0 &&
+             data.areaUnit is string && (data.areaUnit == 'acres' || data.areaUnit == 'hectares') &&
+             data.soilType is string && data.soilType.size() >= 2 && data.soilType.size() <= 40 &&
+             data.ph is number && data.ph >= 3.0 && data.ph <= 10.0 &&
+             data.nitrogen is number && data.nitrogen >= 0.0 && data.nitrogen <= 500.0 &&
+             data.phosphorus is number && data.phosphorus >= 0.0 && data.phosphorus <= 500.0 &&
+             data.potassium is number && data.potassium >= 0.0 && data.potassium <= 500.0 &&
+             data.moisture is number && data.moisture >= 0.0 && data.moisture <= 100.0 &&
+             data.organicCarbon is number && data.organicCarbon >= 0.0 && data.organicCarbon <= 15.0 &&
+             data.season is string && data.season.size() >= 2 && data.season.size() <= 30 &&
+             data.locationName is string && data.locationName.size() <= 120 &&
+             data.weatherTempC is number && data.weatherTempC >= -50.0 && data.weatherTempC <= 65.0 &&
+             data.weatherHumidity is int && data.weatherHumidity >= 0 && data.weatherHumidity <= 100 &&
+             data.weatherRainMm is number && data.weatherRainMm >= 0.0 && data.weatherRainMm <= 1000.0 &&
+             data.topCrop is string && data.topCrop.size() >= 1 && data.topCrop.size() <= 60 &&
+             data.topCropScore is int && data.topCropScore >= 0 && data.topCropScore <= 100 &&
+             data.recommendedCrops is list && data.recommendedCrops.size() <= 5 &&
+             (data.recommendedCrops.size() == 0 || data.recommendedCrops[0] is string) &&
+             data.fertilizerSummary is string && data.fertilizerSummary.size() <= 500;
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'farmerName', 'locationName', 'farmSize', 'farmSizeUnit',
+                         'primarySoilType', 'irrigationType', 'farmingFocus', 'experienceYears',
+                         'profileCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'farmerName', 'email', 'phone', 'locationName',
+                         'latitude', 'longitude', 'farmSize', 'farmSizeUnit',
+                         'primarySoilType', 'irrigationType', 'farmingFocus',
+                         'experienceYears', 'profileCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidFarmerProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidFarmerProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'farmerName', 'email', 'phone', 'locationName',
+                         'latitude', 'longitude', 'farmSize', 'farmSizeUnit',
+                         'primarySoilType', 'irrigationType', 'farmingFocus',
+                         'experienceYears', 'profileCompleted', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /soilAnalyses/{analysisId} {
+        allow get: if isOwner(userId) && isValidId(analysisId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(analysisId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'plotName', 'plotArea', 'areaUnit', 'soilType',
+                           'ph', 'nitrogen', 'phosphorus', 'potassium', 'moisture',
+                           'organicCarbon', 'season', 'locationName', 'weatherTempC',
+                           'weatherHumidity', 'weatherRainMm', 'topCrop', 'topCropScore',
+                           'recommendedCrops', 'fertilizerSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'plotName', 'plotArea', 'areaUnit', 'soilType',
+                           'ph', 'nitrogen', 'phosphorus', 'potassium', 'moisture',
+                           'organicCarbon', 'season', 'locationName', 'weatherTempC',
+                           'weatherHumidity', 'weatherRainMm', 'topCrop', 'topCropScore',
+                           'recommendedCrops', 'fertilizerSummary', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSoilAnalysis(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(analysisId) &&
+                         isValidSoilAnalysis(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'plotName', 'plotArea', 'areaUnit', 'soilType',
+                           'ph', 'nitrogen', 'phosphorus', 'potassium', 'moisture',
+                           'organicCarbon', 'season', 'locationName', 'weatherTempC',
+                           'weatherHumidity', 'weatherRainMm', 'topCrop', 'topCropScore',
+                           'recommendedCrops', 'fertilizerSummary', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(analysisId);
+      }
+    }
+  }
+}

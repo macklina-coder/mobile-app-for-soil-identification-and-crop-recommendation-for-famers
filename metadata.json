@@ -1,0 +1,6 @@
+{
+  "name": "TerraCrop",
+  "description": "Smart farming assistant for soil type analysis, crop recommendations, geolocation weather insights, and fertilizer guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
